@@ -1061,3 +1061,81 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
   transition: transform .15s ease, color .15s ease;
 }
 #orders .order[open] > summary::after { transform: rotate(90deg); color: var(--muted); }
+
+/* ===== 图表页改版：两图上下全宽 ===== */
+.charts-pair { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.charts-pair > .card { display: block; }
+.charts-pair > .card > .plot-frame { flex: none; min-height: 0; }
+.charts-pair > .card:first-child > .plot-frame { display: block; }
+#index-plot { height: clamp(240px, 22vw, 360px); }
+#linked-return-plot { height: clamp(280px, 26vw, 400px); }
+
+/* 图例里的买卖点开关 */
+#trade-toggle {
+  margin-left: auto;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+#trade-toggle[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+#trade-toggle[aria-pressed="false"] { color: var(--subtle); text-decoration: line-through; }
+.trade-key { color: var(--muted); }
+
+/* 收益图下方读数：有成交时追加当天动作 */
+.readout-ops { color: var(--ink); }
+.readout-ops b { color: var(--amber); font-weight: 650; }
+
+/* 历史操作明细折叠 */
+.orders-wrap { margin-top: 4px; border-top: 1px solid var(--grid); }
+.orders-wrap > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 46px;
+  padding: 12px 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.orders-wrap > summary::-webkit-details-marker { display: none; }
+.orders-wrap > summary b { color: var(--brand); font-variant-numeric: tabular-nums; }
+.orders-wrap > summary::after { content: '▾'; margin-left: 3px; font-size: 11px; color: var(--subtle); }
+.orders-wrap[open] > summary::after { content: '▴'; }
+.orders-wrap[open] > summary { border-bottom: 1px solid var(--grid); }
+
+/* 四项核心指标：桌面 4 列，手机 2×2 */
+.stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 700px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats > div:nth-child(odd) { border-left: 0; }
+  .stats > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  #index-plot { height: 230px; }
+  #linked-return-plot { height: 250px; }
+  #trade-toggle { margin-left: 0; }
+}
+
+/* 覆盖上一轮为等高拉伸写的 #index-plot 规则（特异性更高，必须同权重改写） */
+.charts-pair > .card:first-child > .plot-frame > #index-plot {
+  flex: none;
+  height: clamp(240px, 22vw, 360px);
+  min-height: 0;
+}
+@media (max-width: 700px) {
+  .charts-pair > .card:first-child > .plot-frame > #index-plot { height: 230px; }
+}
+
+/* 手机上图例更紧凑，避免符号说明被拆成碎行 */
+@media (max-width: 700px) {
+  .legend { font-size: 11.5px; gap: 5px 9px; padding: 7px 0; }
+  .legend.compact { gap: 4px 8px; }
+  .legend b { font-weight: 600; font-size: 11.5px; }
+  #index-point-red, #index-point-blue { font-size: 11.5px; }
+}

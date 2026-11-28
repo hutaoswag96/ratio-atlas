@@ -1,7 +1,6 @@
 'use strict';
 
-// rightEnd 给趋势图右端留出准星读数位（数值写在绘图区外的这条留白里，不压曲线）。
-const plotInset = { right: 13, rightEnd: 52, bottom: 26 };
+const plotInset = { right: 13, bottom: 26 };
 const pointFormat = new Intl.NumberFormat('zh-CN', {
  minimumFractionDigits: 2, maximumFractionDigits: 2
 });
@@ -13,6 +12,8 @@ const chartViews = [
 let trendRange, markedDay, dragSelection;
 let trendQuotes, trendDates, trendBands, tradeWeeks;
 let trendDaily, planDaily, dailyWindow, hoverDay = null;
+// 买卖点总开关（默认开）：主图、指数图、收益回撤图共用，方便在 ALL 跨度下看净曲线。
+let showTrades = true;
 let activePreset = 0, activeCalendarYear = '';
 
 function keepBetween(value, low, high) {
@@ -150,7 +151,7 @@ function makePlot(view) {
  const { first, last } = trendRange;
  const width = el.clientWidth, height = el.clientHeight;
  const left = parseFloat(getComputedStyle(el).getPropertyValue('--chart-axis-width'));
- const right = width - (view.index === undefined ? plotInset.right : plotInset.rightEnd), base = height - plotInset.bottom;
+ const right = width - plotInset.right, base = height - plotInset.bottom;
  const times = trendDates.slice(first,last+1).map(Date.parse);
  const duration = times.at(-1) - times[0];
  const xTime = time => left + (right-left)*(duration?(time-times[0])/duration:.5);
@@ -266,13 +267,12 @@ function renderTrendCharts() {
     svg += '<circle cx="'+p.x(first)+'" cy="'+y(line.values[0])+'" r="3" fill="'+line.color+'"/>';
    }
   }
-  if (!view.index) svg += tradeMarkers(p, y, first, last);
+  svg += view.index ? indexTradeMarkers(p, y, first, last) : tradeMarkers(p, y, first, last);
   svg += trendAxisLabels(p);
   // 选中日的十字准星：竖线跟到横轴，横向虚线标出该日的取值。
   const cross = view.index
-   ? '<line stroke="var(--asset-red)" stroke-dasharray="3 3" stroke-opacity=".6"/><line stroke="var(--asset-blue)" stroke-dasharray="3 3" stroke-opacity=".6"/>'+
-     '<text class="h-label" fill="var(--asset-red)" text-anchor="start"/><text class="h-label" fill="var(--asset-blue)" text-anchor="start"/>'
-   : '<line stroke="var(--subtle)" stroke-dasharray="3 3"/><text class="h-label" fill="var(--muted)" text-anchor="start"/>';
+   ? '<line stroke="var(--asset-red)" stroke-dasharray="3 3" stroke-opacity=".6"/><line stroke="var(--asset-blue)" stroke-dasharray="3 3" stroke-opacity=".6"/>'
+   : '<line stroke="var(--subtle)" stroke-dasharray="3 3"/>';
   p.el.setAttribute('viewBox', '0 0 '+p.width+' '+p.height);
   p.el.innerHTML = '<g font-family="Inter, Arial, sans-serif" font-size="12" fill="var(--muted)">'+svg+
    '</g><g class="h-marker" pointer-events="none">'+cross+
@@ -361,11 +361,17 @@ function renderLinkedReturns() {
   const mark=dates.indexOf(risk.trough);
   svg+=`<circle cx="${x(mark)}" cy="${scales[1](draw[mark])}" r="4" fill="var(--amber)" stroke="var(--surface)"><title>最大回撤 ${risk.trough} · ${pct(risk.depth)}</title></circle>`;
  }
+ const trades = showTrades ? activeTrades() : [];
+ for(const trade of trades){
+  const date=rows[trade.i][0], di=dates.indexOf(date);
+  if(di<0) continue;
+  svg+=tradeGlyph(x(di),scales[0](gains[di]),trade,date,trendDates.indexOf(date));
+ }
  plot.el.innerHTML = `<g font-family="Inter, Arial, sans-serif" font-size="12" fill="var(--muted)">${svg}${labels}</g>
   <g class="linked-return-marker" pointer-events="none"><line y1="15" y2="${plot.base}" stroke="var(--subtle)" stroke-dasharray="3 3"/>
    <circle r="4" fill="var(--account-ink)" stroke="var(--surface)" stroke-width="1"/>
    <circle r="4" fill="var(--amber)" stroke="var(--surface)" stroke-width="1"/></g>`;
- dailyWindow = {plot,first,dates,times,nav,gains,draw,scales,x,allNav};
+ dailyWindow = {plot,first,dates,times,nav,gains,draw,scales,x,allNav,trades};
  period.textContent=signedRate(gains.at(-1)/100);
  worst.textContent=pct(risk.depth);
  const coverage = dates[0]===start&&dates.at(-1)===endDate?'':'实际估值 '+dates[0]+' 至 '+dates.at(-1)+'。';
@@ -394,9 +400,13 @@ function updateLinkedReadout(index) {
  $('linked-day').value=i;
  const prev = allNav[first+i-1];
  const dayChange = prev===undefined?'':'<span>当日 <b>'+signedRate(nav[i]/prev-1)+'</b></span>';
+ // 滑到有成交的日子，把当天动作和曲线上的记号对上号。
+ const ops = (dailyWindow.trades||[]).filter(trade => rows[trade.i][0] === day)
+  .map(trade => trade.kind==='buy' ? '买入'+ASSETS[trade.asset]+' 20%' : saleName(trade)+ASSETS[trade.asset]);
+ const opsHtml = ops.length ? '<span class="readout-ops"><b>操作</b> '+ops.join(' · ')+'</span>' : '';
  readout.innerHTML = '<time datetime="'+day+'">'+day+'</time>'+dayChange+
   '<span>区间累计 <b>'+signedRate(gains[i]/100)+'</b></span><span>账户 <b>¥'+planMoney.format(nav[i])+'</b></span>'+
-  '<span>回撤 <b>'+pct(draw[i]/100)+'</b></span>';
+  '<span>回撤 <b>'+pct(draw[i]/100)+'</b></span>'+opsHtml;
 }
 
 function bindLinkedReturns() {
@@ -422,7 +432,8 @@ function bindLinkedReturns() {
  };
  $('linked-day').oninput = e=>{if(dailyWindow)chooseDay(dailyWindow.dates[Number(e.target.value)],true);};
  $('performance-scope').onchange = ()=>{
-  renderLinkedReturns();
+  // 买卖点跟着账户走，三张图一起重绘
+  renderTrendCharts();
   updateLinkedReadout(hoverDay ?? markedDay);
  };
  document.addEventListener('click', e=>{
@@ -439,9 +450,57 @@ function bindLinkedReturns() {
  });
 }
 
-function tradeMarkers(plot, y, first, last) {
+function bindTradeToggle() {
+ const toggle = $('trade-toggle');
+ if (!toggle) return;
+ toggle.addEventListener('click', () => {
+  showTrades = !showTrades;
+  toggle.setAttribute('aria-pressed', showTrades ? 'true' : 'false');
+  toggle.textContent = showTrades ? '买卖点' : '已隐藏买卖点';
+  renderTrendCharts();
+ });
+}
+
+function activeTrades() {
+ const plan = $('performance-scope').value === 'plan' && planDaily;
+ return (plan ? planDaily.trades : model.trades) || [];
+}
+
+// 三张图共用的记号：买入实心圆（按资产着色），卖一半空心 ▽、卖清实心 ▼。
+function tradeGlyph(cx, cy, trade, date, day) {
+ const label = date + ' ' + ASSETS[trade.asset] + ' ' + (trade.kind === 'buy' ? '买入' : saleName(trade));
+ // 直接落在彩色曲线上，必须带白底光晕，否则同色记号会整条线隐形。
+ if (trade.kind === 'buy') {
+  const color = trade.asset ? 'var(--asset-blue)' : 'var(--asset-red)';
+  return '<g data-day="'+day+'"><title>'+label+'</title>'+
+   '<circle cx="'+cx+'" cy="'+cy+'" r="5" fill="var(--surface)" fill-opacity=".9"/>'+
+   '<circle cx="'+cx+'" cy="'+cy+'" r="3.2" fill="'+color+'"/></g>';
+ }
+ // 箭头朝下（▽ 卖一半 / ▼ 卖清），与主图一致，底边在上、顶点贴近当日点位。
+ const full = trade.part === 1, tri = 'M'+(cx-5.2)+' '+(cy-13)+'h10.4l-5.2 8.4Z';
+ return '<g data-day="'+day+'"><title>'+label+'</title>'+
+  '<path d="'+tri+'" fill="none" stroke="var(--surface)" stroke-width="3.6" stroke-linejoin="round"/>'+
+  '<path d="'+tri+'" fill="'+(full?'var(--amber)':'var(--surface)')+'" stroke="var(--amber)" stroke-width="1.3" stroke-linejoin="round"/></g>';
+}
+
+// 指数图：买/卖红利落在红利曲线，买/卖创业板落在创业板曲线。
+function indexTradeMarkers(plot, y, first, last) {
+ if (!showTrades) return '';
  let svg = '';
- for (const trade of model.trades) {
+ for (const trade of activeTrades()) {
+  const date = rows[trade.i][0];
+  if (date < trendDates[first] || date > trendDates[last]) continue;
+  const day = trendDates.indexOf(date);
+  if (day < 0) continue;
+  svg += tradeGlyph(plot.x(day), y(trendQuotes[day][trade.asset?2:1]), trade, date, day);
+ }
+ return svg;
+}
+
+function tradeMarkers(plot, y, first, last) {
+ if (!showTrades) return '';
+ let svg = '';
+ for (const trade of activeTrades()) {
   const date = rows[trade.i][0];
   if (date < trendDates[first] || date > trendDates[last]) continue;
   const day = trendDates.indexOf(date), cx = plot.x(day), cy = y(ratioAt(day));
@@ -459,8 +518,8 @@ function tradeMarkers(plot, y, first, last) {
 }
 
 function tradesAt(day) {
- const week = tradeWeeks.get(trendDates[day]);
- return week===undefined?[]:model.trades.filter(trade=>trade.i===week);
+ const date = trendDates[day];
+ return activeTrades().filter(trade => rows[trade.i][0] === date);
 }
 
 function formatIndexPoint(day, column) {
@@ -479,6 +538,9 @@ function updateTrendReadouts(index) {
  tradeReadout.hidden = !trades.length;
  tradeReadout.innerHTML = trades.map(trade => '<li class="'+trade.kind+'"><strong>'+
   (trade.kind==='buy'?'买入':saleName(trade))+'</strong><span>'+ASSETS[trade.asset]+'</span></li>').join('');
+ const legRed = $('index-point-red'), legBlue = $('index-point-blue');
+ if (legRed) legRed.textContent = logFormat.format(trendQuotes[index][1]);
+ if (legBlue) legBlue.textContent = logFormat.format(trendQuotes[index][2]);
  $('index-readout').innerHTML = '<time datetime="'+day+'">'+day+'</time>'+
   '<span><b class="red">红利</b> '+formatIndexPoint(index, 1)+'</span>'+
   '<span><b class="blue">创业板</b> '+formatIndexPoint(index, 2)+'</span>';
@@ -497,14 +559,6 @@ function updateTrendReadouts(index) {
     hLine.setAttribute('x2', p.right);
     hLine.setAttribute('y1', ys[i]);
     hLine.setAttribute('y2', ys[i]);
-   });
-   const labels = cross.querySelectorAll('text');
-   labels.forEach((label, i) => {
-    let ly = keepBetween(ys[i] - 8, view.top + 10, p.base - 4);
-    if (labels.length > 1 && Math.abs(ys[0] - ys[1]) < 13) ly += i ? 7 : -7;
-    label.setAttribute('x', p.right + 9);
-    label.setAttribute('y', ly);
-    label.textContent = view.index ? logFormat.format(values[i]) : f(values[i]);
    });
   }
   const diamond = marker.querySelector('.ratio-diamond');
@@ -807,6 +861,7 @@ function setupTrendCharts() {
  $('cursor').oninput = () => selectTrendDay(Number($('cursor').value));
  const observer = new ResizeObserver(() => { if (trendRange) renderTrendCharts(); });
  bindLinkedReturns();
+ bindTradeToggle();
  observer.observe($('linked-return-plot'));
  for (const view of chartViews) {
   bindTrendPlot(view);

@@ -65,7 +65,7 @@ function renderPlanPerformance(simulation, start, capital) {
   plan();
   $('plan-return').scrollIntoView({block:'start'});
  };
- setPlanPerformanceScope(daily?{...daily,start,capital}:null);
+ setPlanPerformanceScope(daily?{...daily,start,capital,trades:simulation.trades}:null);
  renderPlanLots(simulation, start);
 }
 

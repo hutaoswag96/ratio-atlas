@@ -110,7 +110,7 @@
         <details id="chart-date-panel" hidden></details>
       </div>
     </header>
-    <div class="legend"><span class="ratio-key">━ 日收盘比值</span><span class="ratio-key">◇ 所选日</span><span class="red">● 买红利</span><span class="blue">● 买创业板</span><span class="sell-key">▽ 卖一半</span><span class="sell-key">▼ 卖清</span><span>┄ 观察线</span></div>
+    <div class="legend"><span class="ratio-key">━ 日收盘比值</span><span class="ratio-key">◇ 所选日</span><span class="red">● 买红利</span><span class="blue">● 买创业板</span><span class="sell-key">▽ 卖一半</span><span class="sell-key">▼ 卖清</span><span>┄ 观察线</span><button type="button" class="legend-toggle" id="trade-toggle" aria-pressed="true">买卖点</button></div>
     <div class="plot-frame"><svg id="plot" role="img" aria-label="创业板指除以中证红利的日收盘比值、年度观察线及周线模拟买卖点"></svg><div id="ratio-selection" class="chart-selection" hidden></div><output id="plot-tip" aria-hidden="true" hidden></output></div>
     <div class="scrub"><label for="cursor">查看交易日</label><input type="range" id="cursor"><output id="readout" for="cursor"></output></div>
     <ul id="trade-readout" hidden aria-label="所选交易日的模拟成交"></ul>
@@ -120,7 +120,7 @@
     <section class="card">
       <header class="card-head">
         <div><h2>两只指数走势</h2><p class="card-sub">对数刻度 · 两线垂直间距即比值</p></div>
-        <div class="legend compact"><span class="red">中证红利 000922</span><span class="blue">创业板指 399006</span></div>
+        <div class="legend compact"><span class="red">● 中证红利 <b id="index-point-red">—</b></span><span class="blue">● 创业板指 <b id="index-point-blue">—</b></span><span class="trade-key">● 买</span><span class="sell-key">▽ 卖一半</span><span class="sell-key">▼ 卖清</span></div>
       </header>
       <div class="plot-frame"><svg id="index-plot" role="img" aria-label="中证红利与创业板指的日收盘点位，纵轴为对数刻度"></svg><div id="index-selection" class="chart-selection" hidden></div><output id="index-tip" aria-hidden="true" hidden></output></div>
       <p class="meta index-readout" id="index-readout"></p>
@@ -136,7 +136,7 @@
         <div><span>区间最大回撤</span><strong id="linked-worst-draw"></strong></div>
       </div>
       <p class="fine" id="linked-draw-dates"></p>
-      <div class="legend compact"><span class="return-key">━ 日度累计收益</span><span class="draw-key">━ 日度回撤</span></div>
+      <div class="legend compact"><span class="return-key">━ 日度累计收益</span><span class="draw-key">━ 日度回撤</span><span class="trade-key">● 买</span><span class="sell-key">▽ 卖一半</span><span class="sell-key">▼ 卖清</span></div>
       <div class="plot-frame"><svg id="linked-return-plot" role="img" aria-label="与比值和指数同范围的策略日度收益和回撤曲线"></svg></div>
       <div class="scrub daily-scrub"><label for="linked-day">查看交易日</label><input id="linked-day" type="range"><output class="index-readout" id="linked-return-readout" for="linked-day"></output></div>
     </section>
@@ -153,8 +153,11 @@
       </div>
     </header>
     <div id="stats"></div>
-    <div id="orders"></div>
-    <p class="meta fine float-summary" id="float-summary"></p>
+    <details class="orders-wrap" id="orders-wrap">
+      <summary>查看历史操作明细（共 <b id="order-count">0</b> 轮）</summary>
+      <div id="orders"></div>
+      <p class="meta fine float-summary" id="float-summary"></p>
+    </details>
   </section>
 </section>
 

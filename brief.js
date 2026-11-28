@@ -269,7 +269,16 @@ function history(){
  const valueNow=trail.nav.at(-1), asof=trail.dates.at(-1);
  const years=elapsed(asof,rows[START][0])/365.25,ann=(valueNow/10000)**(1/years)-1;
  const dailyRisk=calculateDrawdowns(trail.nav,trail.dates);
- $('stats').innerHTML='<div class="stats"><div><span>历史年化</span><strong class="'+changeClass(ann)+'">'+pct(ann)+'</strong></div><div><span>最大日度回撤</span><strong class="lot-risk">'+pct(dailyRisk.depth)+'</strong></div><div><span>期末市值 / 元</span><strong>'+fmt(valueNow)+'</strong></div></div><p class="meta fine">估值与回撤截至 '+asof+' · '+drawdownDates(dailyRisk)+'。</p>';
+ // 最大浮亏按本金：逐笔持仓市值相对买入本金的最深跌幅，与「高点回撤」不同口径。
+ const floats=[];for(const round of model.rounds)for(const lot of round.lots)floats.push(lotHistory(round,lot).float.depth);
+ const maxFloat=floats.length?Math.min(...floats):0;
+ $('stats').innerHTML='<div class="stats">'+
+  '<div><span>历史年化</span><strong class="'+changeClass(ann)+'">'+pct(ann)+'</strong></div>'+
+  '<div><span>最大日度回撤</span><strong class="lot-risk">'+pct(dailyRisk.depth)+'</strong></div>'+
+  '<div><span>最大浮亏</span><strong class="lot-risk">'+pct(maxFloat)+'</strong></div>'+
+  '<div><span>期末市值 / 元</span><strong>'+fmt(valueNow)+'</strong></div></div>'+
+  '<p class="meta fine">估值与回撤截至 '+asof+' · '+drawdownDates(dailyRisk)+'。最大浮亏按本金、逐笔计。</p>';
+ const count=$('order-count');if(count)count.textContent=model.rounds.length;
 
   const orders=model.rounds.map((r,j)=>({r,j})).reverse();
   const saleDate=(i,date)=>i===undefined?'—':'<button type="button" class="sale-date" data-week="'+i+'">'+date+'</button>';

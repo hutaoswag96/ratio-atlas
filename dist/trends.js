@@ -1,6 +1,7 @@
 'use strict';
 
-const plotInset = { right: 13, bottom: 26 };
+// rightEnd 给趋势图右端留出准星读数位（数值写在绘图区外的这条留白里，不压曲线）。
+const plotInset = { right: 13, rightEnd: 52, bottom: 26 };
 const pointFormat = new Intl.NumberFormat('zh-CN', {
  minimumFractionDigits: 2, maximumFractionDigits: 2
 });
@@ -149,7 +150,7 @@ function makePlot(view) {
  const { first, last } = trendRange;
  const width = el.clientWidth, height = el.clientHeight;
  const left = parseFloat(getComputedStyle(el).getPropertyValue('--chart-axis-width'));
- const right = width - plotInset.right, base = height - plotInset.bottom;
+ const right = width - (view.index === undefined ? plotInset.right : plotInset.rightEnd), base = height - plotInset.bottom;
  const times = trendDates.slice(first,last+1).map(Date.parse);
  const duration = times.at(-1) - times[0];
  const xTime = time => left + (right-left)*(duration?(time-times[0])/duration:.5);
@@ -181,10 +182,12 @@ function yAxis(values, preferredStep) {
    .find(candidate => span / candidate >= 3) || preferredStep / 10;
   step = Math.min(finer, step);
  }
- const min = Math.floor(low / step + 1e-9) * step - step * .22;
- const max = Math.ceil(high / step - 1e-9) * step + step * .22;
+ // 上下界只按数据留一点余量，不再对齐到 step 网格：
+ // 累计收益最低 -20%、step 取到 500 时，向下取整会凭空多出一条 -500% 的刻度。
+ const min = low - step * .18;
+ const max = high + step * .18;
  const ticks = [];
- for (let n = Math.ceil(min / step); n <= Math.floor(max / step); n++) ticks.push(n * step);
+ for (let n = Math.ceil(min / step - 1e-9); n <= Math.floor(max / step + 1e-9); n++) ticks.push(n * step);
  const digits = Math.min(6, Math.max(0, 1 - Math.floor(Math.log10(step))));
  return { min, max, ticks, digits };
 }
@@ -268,8 +271,8 @@ function renderTrendCharts() {
   // 选中日的十字准星：竖线跟到横轴，横向虚线标出该日的取值。
   const cross = view.index
    ? '<line stroke="var(--asset-red)" stroke-dasharray="3 3" stroke-opacity=".6"/><line stroke="var(--asset-blue)" stroke-dasharray="3 3" stroke-opacity=".6"/>'+
-     '<text class="h-label" fill="var(--asset-red)" text-anchor="end"/><text class="h-label" fill="var(--asset-blue)" text-anchor="end"/>'
-   : '<line stroke="var(--subtle)" stroke-dasharray="3 3"/><text class="h-label" fill="var(--muted)" text-anchor="end"/>';
+     '<text class="h-label" fill="var(--asset-red)" text-anchor="start"/><text class="h-label" fill="var(--asset-blue)" text-anchor="start"/>'
+   : '<line stroke="var(--subtle)" stroke-dasharray="3 3"/><text class="h-label" fill="var(--muted)" text-anchor="start"/>';
   p.el.setAttribute('viewBox', '0 0 '+p.width+' '+p.height);
   p.el.innerHTML = '<g font-family="Inter, Arial, sans-serif" font-size="12" fill="var(--muted)">'+svg+
    '</g><g class="h-marker" pointer-events="none">'+cross+
@@ -499,7 +502,7 @@ function updateTrendReadouts(index) {
    labels.forEach((label, i) => {
     let ly = keepBetween(ys[i] - 8, view.top + 10, p.base - 4);
     if (labels.length > 1 && Math.abs(ys[0] - ys[1]) < 13) ly += i ? 7 : -7;
-    label.setAttribute('x', p.right - 10);
+    label.setAttribute('x', p.right + 9);
     label.setAttribute('y', ly);
     label.textContent = view.index ? logFormat.format(values[i]) : f(values[i]);
    });

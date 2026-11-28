@@ -1047,5 +1047,17 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
   min-height: 240px;
 }
 
-/* 本周执行两栏等高：卡片底边对齐，多余空间留在卡内底部 */
-.week-grid { align-items: stretch; }
+/* 本周执行两栏顶部对齐：右栏展开「调整设置」时左卡不被拉长 */
+.week-grid { align-items: start; }
+
+/* 历史操作记录：每轮行右侧折叠箭头（收起 ›，展开 ↓） */
+#orders .order > summary::after {
+  content: '›';
+  flex: 0 0 auto;
+  display: inline-block;
+  color: var(--subtle);
+  font-size: 16px;
+  line-height: 1;
+  transition: transform .15s ease, color .15s ease;
+}
+#orders .order[open] > summary::after { transform: rotate(90deg); color: var(--muted); }

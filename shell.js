@@ -41,10 +41,8 @@
       const target = '#/' + name;
       if (location.hash !== target) location.hash = target;
     }
-    if (changed) {
-      const y = bar ? bar.getBoundingClientRect().bottom + window.scrollY : 0;
-      if (window.scrollY > y - 4) window.scrollTo({ top: 0 });
-    }
+    // 切换视图后一律回到页面顶部；跨视图锚点跳转（opts.keepScroll）交给 scrollIntoView。
+    if (changed && !(opts && opts.keepScroll)) window.scrollTo(0, 0);
     wakeCharts();
   }
 
@@ -55,7 +53,7 @@
     const el = document.getElementById(raw);
     if (!el) return false;
     const target = owner.get(raw);
-    if (target && target !== current) show(target);
+    if (target && target !== current) show(target, { keepScroll: true });
     requestAnimationFrame(() => {
       el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     });

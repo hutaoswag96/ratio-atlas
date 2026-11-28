@@ -1,6 +1,6 @@
 'use strict';
 
-const planMoney = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const planMoney = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
 const signedMoney = amount => (amount > 0 ? '+' : amount < 0 ? '−' : '') + '¥' + planMoney.format(Math.abs(amount));
 
 let lotSeriesCache = new WeakMap();
@@ -190,12 +190,16 @@ function renderLotChart(panel, round, lot) {
  const x = point => duration ? left + (right-left)*elapsed(point.date, data[0].date)/duration : (left+right)/2;
  let svg = '';
  for (const [section, plot] of plots.entries()) {
-  const top = 13 + 79 * section, bottom = top + 62;
+  const top = 12 + 86 * section, bottom = top + 60;
   const values = data.map(point => point[plot.key]);
   const min = Math.min(-.005, ...values), max = Math.max(0, ...values);
   const span = max - min, y = value => bottom - (bottom-top)*(value-min)/span;
   const label = value => (100*value).toFixed(Math.abs(value)<.1?1:0)+'%';
-  for (const value of [...new Set([min,0,max])]) {
+  // 上下两图只隔 26px，贴着 0 的那条极值刻度会和邻图的 0.0% 挤在一起（如 -0.5% 与 0.0%），
+  // 与 0 线不足 11px 的非零刻度直接不画。
+  const zero = y(0);
+  const marks = [...new Set([min,0,max])].filter(value => value === 0 || Math.abs(y(value) - zero) >= 11);
+  for (const value of marks) {
    const yy = y(value);
    const cost = value === 0 && plot.key === 'gain';
    svg += `<path d="M${left} ${yy}H${right}" stroke="${cost?'var(--subtle)':'var(--grid)'}"${cost?' stroke-dasharray="3 3"':''}/><text x="${left-6}" y="${yy+4}" text-anchor="end">${label(value)}</text>`;
@@ -240,12 +244,15 @@ function renderRoundChart(panel, sim, base, index) {
  const x = point => duration ? left + (right-left)*elapsed(point.date, points[0].date)/duration : (left+right)/2;
  let svg = '';
  for (const [section, plot] of plots.entries()) {
-  const top = 13 + 79 * section, bottom = top + 62;
+  const top = 12 + 86 * section, bottom = top + 60;
   const values = points.map(point => point[plot.key]);
   const min = Math.min(-.005, ...values), max = Math.max(0, ...values);
   const span = max - min, y = value => bottom - (bottom-top)*(value-min)/span;
   const label = value => (100*value).toFixed(Math.abs(value)<.1?1:0)+'%';
-  for (const value of [...new Set([min,0,max])]) {
+  // 上下两图只隔 26px：贴着 0 线的极值刻度（如 -12% 与 0.0%）彼此不足 11px，直接不画，避免叠字。
+  const zero = y(0);
+  const marks = [...new Set([min,0,max])].filter(value => value === 0 || Math.abs(y(value) - zero) >= 11);
+  for (const value of marks) {
    const yy = y(value);
    const base0 = value === 0 && plot.key === 'gain';
    svg += `<path d="M${left} ${yy}H${right}" stroke="${base0?'var(--subtle)':'var(--grid)'}"${base0?' stroke-dasharray="3 3"':''}/><text x="${left-6}" y="${yy+4}" text-anchor="end">${label(value)}</text>`;

@@ -193,7 +193,7 @@ main.wrap { position: relative; }
 .quiet-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- 栅格 ---------- */
-.week-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: var(--gap); align-items: start; }
+.week-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: var(--gap); align-items: stretch; }
 .charts-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
 .settings-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
 
@@ -214,7 +214,7 @@ main.wrap { position: relative; }
 .spark-fill { fill: var(--grid); }
 .spark-tip { fill: var(--ink); stroke: var(--surface); stroke-width: 1.2; }
 
-.band-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--grid); }
+.band-block { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--grid); }
 .quote-weekly {
   display: flex;
   flex-wrap: wrap;
@@ -967,6 +967,7 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
 #linked-return-context { margin-top: 4px; }
 
 /* ---------- 情景推演：两列，第三项整行 ---------- */
+.projection-values > div:nth-child(2) { border-top: 0; }
 .projection-values { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
 .projection-values > div:last-child {
   grid-column: 1 / -1;
@@ -1047,8 +1048,8 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
   min-height: 240px;
 }
 
-/* 本周执行两栏顶部对齐：右栏展开「调整设置」时左卡不被拉长 */
-.week-grid { align-items: start; }
+/* 本周执行两栏等高：两张主卡底边对齐，避免左下角留出大片空白 */
+.week-grid { align-items: stretch; }
 
 /* 历史操作记录：每轮行右侧折叠箭头（收起 ›，展开 ↓） */
 #orders .order > summary::after {
@@ -1255,4 +1256,193 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: keep-all;
+}
+
+/* ==========================================================================
+   本周执行 · 通栏「逐笔收益与回撤」
+   ========================================================================== */
+.week-grid > .card { display: flex; flex-direction: column; }
+.week-grid > .card > .card-head { flex: 0 0 auto; }
+/* 左卡比右卡矮时，内容保持自顶部顺排（阅读顺序不变），
+   多出的高度只作为卡片底部留白，不再在卡片外面形成空白。 */
+.week-grid > .plan-card { container: plan-card / inline-size; }
+
+.lots-card { padding: 0; }
+.lots-card[hidden] { display: none; }
+.lots-card > .fold > summary {
+  list-style: none;
+  margin: 0;
+  padding: 18px var(--card-pad);
+  cursor: pointer;
+  align-items: center;
+  border-radius: var(--panel-radius);
+}
+.lots-card > .fold > summary::-webkit-details-marker { display: none; }
+.lots-card > .fold > summary:hover h2 { color: var(--brand); }
+.fold-title { min-width: 0; }
+.fold-meta {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fold-meta b { color: var(--ink); font-weight: 650; }
+.fold-caret {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--subtle);
+  transition: transform .2s ease;
+}
+.fold-caret::before { content: '▾'; font-size: 12px; line-height: 1; }
+.fold:not([open]) .fold-caret { transform: rotate(-90deg); }
+.fold[open] > summary { border-bottom: 1px solid var(--grid); }
+.fold-body { padding: 4px var(--card-pad) var(--card-pad); }
+.lots-card #plan-lots:not(:empty) { margin-top: 0; padding-top: 0; border-top: 0; }
+.fold-body > .meta.fine:first-child { margin: 0 0 12px; }
+
+.lot-round { margin-top: 16px; }
+.lot-round:first-of-type { margin-top: 6px; }
+.lot-round > h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 16px;
+  margin: 0;
+  padding: 0 0 8px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+  border-bottom: 1px solid var(--grid);
+}
+.lot-round-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 16px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lot-round-metrics b { font-weight: 600; }
+.lot-round-metrics .lot-risk b { color: var(--amber); }
+.lot-round-metrics .lot-float b { color: var(--amber); }
+.lot-round-metrics .up b { color: var(--up); }
+.lot-round-metrics .down b { color: var(--down); }
+
+.lot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.lot-grid .plan-lot {
+  border: 0;
+  border-radius: 8px;
+  background: var(--layer);
+  min-width: 0;
+}
+.lot-grid .plan-lot[open] {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lot-grid .plan-lot > summary {
+  display: grid;
+  gap: 3px;
+  padding: 9px 12px;
+  align-items: start;
+}
+.lot-grid .plan-lot > summary::-webkit-details-marker { display: none; }
+.lot-grid .lot-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.lot-grid .lot-name time {
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--subtle);
+}
+.lot-grid .plan-lot summary > .lot-summary-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.lot-grid .plan-lot summary > .lot-summary-metrics > strong { flex: 1 1 100%; }
+.lot-grid .lot-summary-metrics strong {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.lot-grid .lot-summary-metrics strong small { font-size: 12px; font-weight: 550; }
+.lot-grid .lot-summary-metrics .lot-risk,
+.lot-grid .lot-summary-metrics .lot-float {
+  font-size: 11.5px;
+  color: var(--subtle);
+  white-space: nowrap;
+}
+.lot-grid .lot-summary-metrics .lot-risk b,
+.lot-grid .lot-summary-metrics .lot-float b { color: var(--muted); font-weight: 600; }
+.lot-grid .lot-detail { padding: 2px 12px 12px; }
+.lot-grid .plan-lot[open] > summary { padding-bottom: 6px; }
+
+/* ===== 建仓进度：日期不折断 ===== */
+#planBody .step { padding: 9px 8px; }
+#planBody .step small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+}
+#planBody .step b { font-size: 14px; white-space: nowrap; }
+#planBody .step .step-date-full { letter-spacing: -.01em; }
+
+@container plan-card (max-width: 396px) {
+  #planBody .step .step-date-full { display: none; }
+  #planBody .step .step-date-short { display: inline; }
+}
+
+@media (max-width: 820px) {
+  .lots-card > .fold > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 2px 10px;
+    padding: 16px var(--card-pad);
+  }
+  .fold-title { grid-column: 1; grid-row: 1; }
+  .fold-caret { grid-column: 2; grid-row: 1; }
+  .fold-meta { grid-column: 1 / -1; grid-row: 2; margin-left: 0; }
+  .fold-body { padding: 4px var(--card-pad) calc(var(--card-pad) - 4px); }
+}
+
+.lot-round-live {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--selected);
+  color: var(--brand);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: 1px;
 }

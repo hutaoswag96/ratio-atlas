@@ -35,6 +35,8 @@ function clearPlanPerformance() {
  setPlanPerformanceScope(null);
  $('plan-return').replaceChildren();
  $('plan-lots').replaceChildren();
+ const card = $('lots-card');
+ if (card) card.hidden = true;
 }
 
 function renderPlanPerformance(simulation, start, capital) {
@@ -140,9 +142,14 @@ function drawdownDates(risk) {
 
 function renderPlanLots(simulation, start) {
  const rounds = simulation.rounds;
- const container = $('plan-lots');
- if (!rounds.length) { container.replaceChildren(); return; }
- const expanded = container.querySelector('.plan-lot-list')?.open ?? !matchMedia('(max-width: 700px)').matches;
+ const container = $('plan-lots'), card = $('lots-card');
+ if (!rounds.length) {
+  container.replaceChildren();
+  if (card) card.hidden = true;
+  return;
+ }
+ if (card) card.hidden = false;
+ // 外层卡片负责折叠，展开状态由静态 DOM 自己保留，重算时只记住哪些笔是打开的。
  const open = new Set([...container.querySelectorAll('.plan-lot[open]')].map(detail => detail.dataset.lot));
  const roundsHTML = rounds.map((round, index) => {
   const lotsHTML = round.lots.map((lot, slot) => {
@@ -151,30 +158,36 @@ function renderPlanLots(simulation, start) {
    const lotRet=useDaily&&points.length?points.at(-1).gain:lot.ret;
    const gain = lotRet * lot.cost;
    return `<details class="plan-lot" data-lot="${id}" ${open.has(id)?'open':''}>
-    <summary><span>第 ${slot+1} 笔 <time>${rows[lot.i][0]}</time></span>
+    <summary><span class="lot-name">第 ${slot+1} 笔 <time>${rows[lot.i][0]}</time></span>
     <span class="lot-summary-metrics"><strong class="${changeClass(gain)}">${signedMoney(gain)} <small>${gain>0?'+':''}${pct(lotRet)}</small></strong>
-    <small class="lot-risk">${useDaily?'最大回撤':'最大周线回撤'} <b>${pct(risk.depth)}</b></small>
-    <small class="lot-float">最大浮亏 <b>${pct(float.depth)}</b></small></span></summary>
+    <small class="lot-risk">回撤 <b>${pct(risk.depth)}</b></small>
+    <small class="lot-float">浮亏 <b>${pct(float.depth)}</b></small></span></summary>
     <div class="lot-detail"></div>
    </details>`;
   }).join('');
   const rh = roundHistory(simulation, start, index);
-  return `<section class="lot-round"><h4>第 ${index+1} 轮 · ${ASSETS[round.asset]}<span class="lot-round-risk">最大回撤 <b>${pct(rh.risk.depth)}</b> · 最大浮亏 <b>${pct(rh.float.depth)}</b></span></h4>${lotsHTML}</section>`;
- });
+  const roundRet = rh.points.length ? rh.points.at(-1).gain : 0;
+  const live = round.end === undefined ? '<em class="lot-round-live">进行中</em>' : '';
+  return `<section class="lot-round"><h4><span>第 ${index+1} 轮 · ${ASSETS[round.asset]}${live}</span><span class="lot-round-metrics">
+    <span>本轮账户收益 <b class="${changeClass(roundRet)}">${roundRet>0?'+':''}${pct(roundRet)}</b></span>
+    <span class="lot-risk">最大回撤 <b>${pct(rh.risk.depth)}</b></span>
+    <span class="lot-float">最大浮亏 <b>${pct(rh.float.depth)}</b></span></span></h4>
+    <div class="lot-grid">${lotsHTML}</div></section>`;
+ }).reverse();
  const totalLots = rounds.reduce((sum,round)=>sum+round.lots.length,0);
- container.innerHTML = '<details class="plan-lot-list" '+(expanded?'open':'')+'><summary>逐笔收益与回撤 <span>'+
-  totalLots+' 笔</span></summary><p class="meta">浮亏按本金 · 回撤按高点 · 点开看曲线与峰谷日期。</p>'+
-  roundsHTML.reverse().join('')+'</details>';
- const list = container.querySelector('.plan-lot-list');
+ const lotCount = $('lots-count'); if (lotCount) lotCount.textContent = totalLots;
+ const roundCount = $('lots-round-count'); if (roundCount) roundCount.textContent = rounds.length;
+ const startLabel = $('lots-start'); if (startLabel) startLabel.textContent = rows[start][0] + ' 起 · ';
+ container.innerHTML = roundsHTML.join('');
  for (const round of rounds) for (const lot of round.lots) {
   const detail = container.querySelector('[data-lot="'+lot.i+'"]');
+  if (!detail) continue;
   const show = () => {
    const panel = detail.querySelector('.lot-detail');
-   if (!list.open || !detail.open || panel.childElementCount) return;
+   if (!detail.open || panel.childElementCount) return;
    renderLotChart(panel, round, lot);
   };
   detail.addEventListener('toggle', show);
-  list.addEventListener('toggle', show);
   show();
  }
 }
@@ -185,12 +198,16 @@ function renderLotChart(panel, round, lot) {
   {key:'gain', label:'收益率', color:'var(--account-ink)'},
   {key:'draw', label:'回撤', color:'var(--amber)'}
  ];
- const width = Math.max(218, panel.clientWidth - 16), height = 184, left = 43, right = width-9;
+ const width = Math.max(218, panel.clientWidth - 16);
+ // 通栏展开时曲线横向拉长，按宽度给一点高度，避免两条曲线压成细线；窄栏仍是原来的 184。
+ const height = Math.round(Math.min(268, Math.max(184, width*0.24)));
+ const left = 43, right = width-9;
+ const plotH = (height-64)/2, sectionStep = plotH+26;
  const duration = elapsed(through, data[0].date);
  const x = point => duration ? left + (right-left)*elapsed(point.date, data[0].date)/duration : (left+right)/2;
  let svg = '';
  for (const [section, plot] of plots.entries()) {
-  const top = 12 + 86 * section, bottom = top + 60;
+  const top = 12 + sectionStep * section, bottom = top + plotH;
   const values = data.map(point => point[plot.key]);
   const min = Math.min(-.005, ...values), max = Math.max(0, ...values);
   const span = max - min, y = value => bottom - (bottom-top)*(value-min)/span;
@@ -240,11 +257,12 @@ function renderRoundChart(panel, sim, base, index) {
   {key:'draw', label:'账户回撤', color:'var(--amber)'}
  ];
  const width = Math.max(218, panel.clientWidth - 16), height = 184, left = 43, right = width-9;
+ const plotH = (height-64)/2, sectionStep = plotH+26;
  const duration = elapsed(through, points[0].date);
  const x = point => duration ? left + (right-left)*elapsed(point.date, points[0].date)/duration : (left+right)/2;
  let svg = '';
  for (const [section, plot] of plots.entries()) {
-  const top = 12 + 86 * section, bottom = top + 60;
+  const top = 12 + sectionStep * section, bottom = top + plotH;
   const values = points.map(point => point[plot.key]);
   const min = Math.min(-.005, ...values), max = Math.max(0, ...values);
   const span = max - min, y = value => bottom - (bottom-top)*(value-min)/span;

@@ -79,9 +79,22 @@
         <p class="meta fine">观察线在「规则与设置」里改。 <span id="planHelp"></span></p>
       </details>
       <div id="plan-return"></div>
-      <div id="plan-lots"></div>
     </section>
   </div>
+
+  <section class="card lots-card" id="lots-card" aria-labelledby="h-lots" hidden>
+    <details class="fold" id="lots-fold">
+      <summary class="card-head fold-head">
+        <div class="fold-title">
+          <h2 id="h-lots">逐笔收益与回撤</h2>
+          <p class="card-sub">浮亏按本金 · 回撤按高点 · 点开任一笔看曲线与峰谷日期</p>
+        </div>
+        <span class="fold-meta"><span id="lots-start"></span><b id="lots-count">0</b> 笔 · <span id="lots-round-count">0</span> 轮</span>
+        <span class="fold-caret" aria-hidden="true"></span>
+      </summary>
+      <div id="plan-lots" class="fold-body"></div>
+    </details>
+  </section>
 </section>
 
 <section class="view" id="view-charts" data-view="charts" role="tabpanel" aria-labelledby="tab-charts" data-active="false">

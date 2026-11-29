@@ -139,6 +139,24 @@
       <div class="legend compact"><span class="return-key">━ 日度累计收益</span><span class="draw-key">━ 日度回撤</span><span class="trade-key">● 买</span><span class="sell-key">▽ 卖一半</span><span class="sell-key">▼ 卖清</span></div>
       <div class="plot-frame"><svg id="linked-return-plot" role="img" aria-label="与比值和指数同范围的策略日度收益和回撤曲线"></svg></div>
       <div class="scrub daily-scrub"><label for="linked-day">查看交易日</label><input id="linked-day" type="range"><output class="index-readout" id="linked-return-readout" for="linked-day"></output></div>
+
+      <div class="period-block" id="period-block">
+        <button type="button" class="period-toggle" id="period-toggle" aria-expanded="false" aria-controls="period-panel">
+          <span>查看月度 / 季度 / 年度收益明细</span><span class="period-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="period-panel" id="period-panel" data-open="false" aria-hidden="true">
+          <div class="period-inner">
+            <div class="period-bar">
+              <div class="segments period-tabs" role="tablist">
+                <button type="button" role="tab" id="period-tab-month" data-period="month" aria-selected="true" aria-pressed="true">月度矩阵</button>
+                <button type="button" role="tab" id="period-tab-quarter" data-period="quarter" aria-selected="false" aria-pressed="false">季度与年度</button>
+              </div>
+              <p class="fine" id="period-note"></p>
+            </div>
+            <div class="matrix-scroll" id="period-matrix"></div>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 

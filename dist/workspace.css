@@ -1139,3 +1139,109 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
   .legend b { font-weight: 600; font-size: 11.5px; }
   #index-point-red, #index-point-blue { font-size: 11.5px; }
 }
+
+/* ===== 月度 / 季度 / 年度收益明细 ===== */
+.period-block { margin-top: 4px; border-top: 1px solid var(--grid); }
+.period-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.period-toggle:hover { color: var(--brand); }
+.period-caret { margin-left: 3px; font-size: 11px; color: var(--subtle); }
+
+/* 0fr → 1fr 过渡，收起时高度归零但仍留在文档流里，展开才有动画 */
+.period-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .24s ease; }
+.period-panel[data-open="true"] { grid-template-rows: 1fr; }
+.period-inner { overflow: hidden; min-height: 0; }
+.period-panel[data-open="false"] .period-inner { pointer-events: none; }
+
+.period-bar { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; padding: 2px 0 12px; }
+.period-bar .period-tabs { margin: 0; }
+.period-bar .fine { margin: 0; flex: 1 1 260px; }
+
+.matrix-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+.period-table {
+  width: 100%;
+  min-width: 660px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+.period-table th, .period-table td {
+  padding: 7px 5px;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.period-table thead th {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.period-table tbody th, .period-table tbody td { border-bottom: 1px solid var(--grid); }
+/* 3px 白缝把相邻同色格子分开，读单月数值时不易串行 */
+.period-table tbody td { border-right: 3px solid var(--surface); }
+.period-table tbody td:last-child { border-right: 0; }
+
+/* 季度与年度并排：左表看分布，右表看逐年结果 */
+.period-split { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 6px 26px; }
+.period-split > .matrix-scroll + .matrix-scroll { border-left: 1px solid var(--grid); padding-left: 26px; }
+.period-table.is-year { min-width: 0; }
+.period-table.is-year th, .period-table.is-year td { min-width: 0; }
+.period-table.is-year .pcell-year { min-width: 56px; }
+.period-table .pcell-nav { text-align: right; padding-right: 8px; color: var(--muted); font-weight: 500; }
+@media (max-width: 1080px) {
+  .period-split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* 窄屏「全年」列已是年度收益，年度表不再单独铺一遍，避免三列被拉成大片空白 */
+  .period-split > .matrix-scroll + .matrix-scroll { display: none; }
+}
+
+/* 首列粘住，手机横向滑动时年份始终可见 */
+.period-table .pcell-year {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 52px;
+  padding-left: 2px;
+  padding-right: 12px;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--grid);
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink);
+}
+.period-table thead .pcell-year { z-index: 3; }
+.period-table .pcell-total { font-weight: 650; }
+.period-table tbody td:last-child { border-left: 1px solid var(--line); font-weight: 650; }
+
+/* 涨跌底色：正=极浅暖红，负=极浅冷绿，空=浅灰字 */
+.period-table .pcell-up { background: #FDF1EF; color: #B4231B; }
+.period-table .pcell-down { background: #EFF4F2; color: #0B6B4C; }
+.period-table .pcell-flat { color: var(--subtle); }
+.period-table .pcell-empty { color: #CBD5E1; }
+
+@media (max-width: 700px) {
+  .period-table { min-width: 600px; font-size: 12px; }
+  .period-table th, .period-table td { padding: 6px 4px; }
+  .period-toggle { font-size: 13px; }
+  .period-bar { padding-bottom: 10px; }
+  /* 手机上一屏看全 Q1–Q4 + 全年，不逼用户左右滑 */
+  .period-table.is-quarter { min-width: 0; }
+  .period-table.is-quarter th, .period-table.is-quarter td { padding: 6px 1px; font-size: 11.5px; }
+  .period-table.is-quarter .pcell-year { min-width: 40px; padding-right: 6px; }
+  .period-table.is-quarter tbody td { border-right-width: 2px; }
+}

@@ -307,6 +307,119 @@ function setPlanPerformanceScope(data) {
  }
 }
 
+// ===== 月度 / 季度 / 年度收益矩阵 =====
+// 口径：自然期间期末净值 / 上期期末净值 - 1，与该卡上方「区间累计收益」同源同算法；
+// 账户首期以序列首日为起点，末期为不完整期间。
+let periodView = 'month';
+
+function periodSource() {
+ const usePlan = $('performance-scope').value === 'plan' && planDaily;
+ const src = usePlan ? planDaily : trendDaily;
+ if (!src || !src.nav || !src.nav.length) return null;
+ return {dates: src.dates, nav: src.nav, label: usePlan ? '执行单模拟' : '完整策略'};
+}
+
+function periodReturns(dates, nav, keyOf) {
+ const order = [], ends = new Map();
+ dates.forEach((day, i) => {
+  const key = keyOf(day);
+  if (!ends.has(key)) order.push(key);
+  ends.set(key, nav[i]);
+ });
+ const returns = new Map();
+ let prev = nav[0];
+ for (const key of order) {
+  const cur = ends.get(key);
+  returns.set(key, prev ? cur / prev - 1 : 0);
+  prev = cur;
+ }
+ return {returns, ends};
+}
+
+function periodCell(rate) {
+ if (rate === undefined || rate === null) return '<td class="pcell pcell-empty">—</td>';
+ const flat = Math.abs(rate) < 0.00005;
+ const cls = flat ? 'pcell-flat' : rate > 0 ? 'pcell-up' : 'pcell-down';
+ const sign = flat ? '' : rate > 0 ? '+' : '−';
+ return '<td class="pcell '+cls+'">'+sign+(100*Math.abs(rate)).toFixed(1)+'%</td>';
+}
+
+function renderPeriodMatrix() {
+ const host = $('period-matrix'), note = $('period-note');
+ if (!host) return;
+ const src = periodSource();
+ if (!src) {
+  host.innerHTML = '<p class="fine">当前账户还没有日度估值。</p>';
+  if (note) note.textContent = '';
+  return;
+ }
+ const {dates, nav, label} = src;
+ const months = periodReturns(dates, nav, day => day.slice(0, 7));
+ const quarters = periodReturns(dates, nav, day => day.slice(0, 4)+'-Q'+(Math.floor((Number(day.slice(5, 7))-1)/3)+1));
+ const years = periodReturns(dates, nav, day => day.slice(0, 4));
+ const firstYear = Number(dates[0].slice(0, 4)), lastYear = Number(dates.at(-1).slice(0, 4));
+ let html = '';
+
+ if (periodView === 'month') {
+  const head = Array.from({length: 12}, (_, i) => '<th scope="col">'+(i+1)+'月</th>').join('');
+  let body = '';
+  for (let y = lastYear; y >= firstYear; y--) {
+   let cells = '';
+   for (let m = 1; m <= 12; m++) cells += periodCell(months.returns.get(y+'-'+String(m).padStart(2, '0')));
+   body += '<tr><th scope="row" class="pcell-year">'+y+'</th>'+cells+periodCell(years.returns.get(String(y)))+'</tr>';
+  }
+  html = '<div class="matrix-scroll"><table class="period-table"><thead><tr>'+
+   '<th scope="col" class="pcell-year">年份</th>'+head+'<th scope="col" class="pcell-total">全年</th>'+
+   '</tr></thead><tbody>'+body+'</tbody></table></div>';
+ } else {
+  // 季度与年度并排：左侧看分布，右侧看逐年结果与年末账户，避免 5 列表格拉满留白。
+  let quarterBody = '', yearBody = '';
+  for (let y = lastYear; y >= firstYear; y--) {
+   let cells = '';
+   for (let q = 1; q <= 4; q++) cells += periodCell(quarters.returns.get(y+'-Q'+q));
+   quarterBody += '<tr><th scope="row" class="pcell-year">'+y+'</th>'+cells+periodCell(years.returns.get(String(y)))+'</tr>';
+   const end = years.ends.get(String(y));
+   yearBody += '<tr><th scope="row" class="pcell-year">'+y+'</th>'+periodCell(years.returns.get(String(y)))+
+    '<td class="pcell pcell-nav">'+(end === undefined ? '—' : '¥'+planMoney.format(end))+'</td></tr>';
+  }
+  html = '<div class="period-split">'+
+   '<div class="matrix-scroll"><table class="period-table is-quarter"><thead><tr><th scope="col" class="pcell-year">年份</th>'+
+    ['Q1', 'Q2', 'Q3', 'Q4'].map(q => '<th scope="col">'+q+'</th>').join('')+
+    '<th scope="col" class="pcell-total">全年</th></tr></thead><tbody>'+quarterBody+'</tbody></table></div>'+
+   '<div class="matrix-scroll"><table class="period-table is-year"><thead><tr>'+
+    '<th scope="col" class="pcell-year">年份</th><th scope="col">年度收益</th><th scope="col">期末账户</th>'+
+    '</tr></thead><tbody>'+yearBody+'</tbody></table></div>'+
+   '</div>';
+ }
+ host.innerHTML = html;
+ if (note) note.textContent = label+' · '+dates[0]+' 至 '+dates.at(-1)+' · 期末 / 期初 − 1 · 首末期间按实际区间计';
+}
+
+function bindPeriodMatrix() {
+ const toggle = $('period-toggle'), panel = $('period-panel'), caret = toggle && toggle.querySelector('.period-caret');
+ if (toggle && panel) {
+  toggle.addEventListener('click', () => {
+   const open = panel.dataset.open !== 'true';
+   panel.dataset.open = open ? 'true' : 'false';
+   panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+   toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+   if (caret) caret.textContent = open ? '▴' : '▾';
+   if (open) renderPeriodMatrix();
+  });
+ }
+ document.querySelectorAll('#period-panel .period-tabs button').forEach(button => {
+  button.addEventListener('click', () => {
+   periodView = button.dataset.period;
+   document.querySelectorAll('#period-panel .period-tabs button').forEach(other => {
+    const on = other === button;
+    other.setAttribute('aria-pressed', on ? 'true' : 'false');
+    other.setAttribute('aria-selected', on ? 'true' : 'false');
+   });
+   renderPeriodMatrix();
+  });
+ });
+}
+
 function renderLinkedReturns() {
  const plot = makePlot({plot:'linked-return-plot'});
  const start = trendDates[trendRange.first], endDate = trendDates[trendRange.last];
@@ -318,6 +431,8 @@ function renderLinkedReturns() {
  const context=$('linked-return-context');
  context.textContent=(usePlan?'执行单 · '+rows[planDaily.start][0]+' 起 ¥'+planMoney.format(planDaily.capital):'完整策略 · 1 万元起')+
   ' · 收益按首日 · 回撤按高点';
+ // 明细矩阵只跟账户走，与上方时间跨度无关，先算一次。
+ renderPeriodMatrix();
  dailyWindow = null;
  plot.el.setAttribute('viewBox', '0 0 '+plot.width+' '+plot.height);
  const labels = trendAxisLabels(plot);
@@ -860,8 +975,9 @@ function setupTrendCharts() {
  });
  $('cursor').oninput = () => selectTrendDay(Number($('cursor').value));
  const observer = new ResizeObserver(() => { if (trendRange) renderTrendCharts(); });
- bindLinkedReturns();
  bindTradeToggle();
+ bindPeriodMatrix();
+ bindLinkedReturns();
  observer.observe($('linked-return-plot'));
  for (const view of chartViews) {
   bindTrendPlot(view);

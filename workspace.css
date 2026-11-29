@@ -1245,3 +1245,14 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
   .period-table.is-quarter .pcell-year { min-width: 40px; padding-right: 6px; }
   .period-table.is-quarter tbody td { border-right-width: 2px; }
 }
+
+/* ===== 模拟账户收益：2×2，金额与百分比单行显示 ===== */
+#plan-return .plan-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#plan-return .plan-stats > div { padding: 12px 14px; }
+#plan-return .plan-stats strong {
+  font-size: clamp(1.125rem, 1.4vw, 1.25rem);
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}

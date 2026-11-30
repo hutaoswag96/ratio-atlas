@@ -65,10 +65,10 @@ a, button { -webkit-tap-highlight-color: transparent; }
   font-size: 11px;
   font-weight: 600;
 }
-.data-status[data-tone="ready"] .status-pill { border-color: #BBF7D0; background: #F0FDF4; color: #15803D; }
+.data-status[data-tone="ready"] .status-pill { border-color: var(--line); background: var(--layer); color: var(--ink); }
 .data-status[data-tone="pending"] .status-pill { border-color: #FDE68A; background: #FFFBEB; color: var(--amber); }
 @media (prefers-color-scheme: dark) {
-  .data-status[data-tone="ready"] .status-pill { border-color: #14532D; background: #052E16; color: #4ADE80; }
+  .data-status[data-tone="ready"] .status-pill { border-color: #334155; background: #1B2431; color: #E2E8F0; }
   .data-status[data-tone="pending"] .status-pill { border-color: #78350F; background: #2A1C08; color: #FBBF24; }
 }
 
@@ -570,8 +570,8 @@ main > footer {
 .quote .quote-number p.down { color: var(--down); }
 
 /* 数据状态：本周指令是否可用 */
-:root { --warn-bg: #fbf1de; --warn-line: #e7d0a7; --ok-bg: #e9f2ec; --ok-line: #bcd6c8; }
-@media (prefers-color-scheme: dark) { :root { --warn-bg: #2f2820; --warn-line: #57452c; --ok-bg: #202b26; --ok-line: #33443c; } }
+:root { --warn-bg: #fbf1de; --warn-line: #e7d0a7; --ok-bg: #f1f4f8; --ok-line: #dde4ec; }
+@media (prefers-color-scheme: dark) { :root { --warn-bg: #2f2820; --warn-line: #57452c; --ok-bg: #1b2431; --ok-line: #2b3644; } }
 .intro > .intro-side { display: grid; justify-items: end; gap: 7px; }
 .intro-side .data-dates { display: grid; grid-template-columns: repeat(2, auto); gap: 0 16px; text-align: right; }
 .data-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; font-size: 12px; line-height: 1.45; color: var(--muted); }
@@ -1231,7 +1231,7 @@ button.note-mark[aria-expanded=true] { color: var(--brand); border-color: var(--
 
 /* 涨跌底色：正=极浅暖红，负=极浅冷绿，空=浅灰字 */
 .period-table .pcell-up { background: #FDF1EF; color: #B4231B; }
-.period-table .pcell-down { background: #EFF4F2; color: #0B6B4C; }
+.period-table .pcell-down { background: #F1F4F8; color: #475569; }
 .period-table .pcell-flat { color: var(--subtle); }
 .period-table .pcell-empty { color: #CBD5E1; }
 
